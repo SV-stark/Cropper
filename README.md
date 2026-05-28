@@ -1,51 +1,70 @@
-# Setup and Execution Instructions: PDF Auto-Cropper & Deskewer
+# Antigravity PDF Cropper & Deskewer
 
-This offline Windows application automatically detects document edges in scanned PDFs, deskews them, applies visual scan enhancements, and compiles them back into clean, searchable PDFs.
-
----
-
-## 🚀 Key Features
-
-*   **Offline Document Edge Detection**: Automatically identifies paper boundaries in scanned PDFs.
-*   **Draggable Corner Handles**: Drag the four interactive corner handles to manually adjust the cropping boundary with ease.
-*   **Scan Enhancement Filters**:
-    *   *Clean B&W Scan*: Converts pages to crisp black text on a pure white background (removes page folds and shadows).
-    *   *Enhanced Grayscale*: Boosts document text contrast while keeping smooth gradients.
-    *   *Color (Deskew Only)*: Crops and aligns the document while retaining original color layers.
-*   **Dynamic Split Preview**: View "Before" and "After" side-by-side or stacked vertically.
-*   **Reorganize Pages**: Reorder pages via smooth drag-and-drop right within the sidebar.
-*   **Metadata Editor**: Edit PDF attributes (Title, Author, Subject, Creator) dynamically before exporting.
-*   **Persistent Themes**: Native Dark and Light stylesheets that synchronize instantly across dialogs.
-*   **Lossless & High-Granularity Export**: Supports high-DPI rendering, lossless PNG compilation, and blank-page omission.
+An offline, high-performance desktop application built with PySide6 and OpenCV that automates document edge detection, deskews pages, applies visual scan enhancements, and compiles them back into clean, optimized PDF documents.
 
 ---
 
-## 📦 Prerequisites
+## 🏗️ System Architecture & Processing Pipeline
 
-The application runs entirely offline.
-Ensure you have:
-*   **Windows OS**
-*   **Python 3.10+** installed
+The following diagram illustrates the offline processing lifecycle of a loaded document:
+
+```mermaid
+graph TD
+    A[Scanned PDF File] --> B[PyMuPDF Document Loader]
+    B --> C[Background Thumbnail Generator]
+    B --> D[Active Page Frame Extraction]
+    D --> E[Computer Vision Edge Pipeline]
+    E -->|Adaptive Bilateral & Otsu Filtering| F[Autocrop Corners & Confidence Estimation]
+    F -->|Interactive Canvas| G[Manual Corner Handle Fine-Tuning]
+    G --> H[Lossless Perspective Transform & Deskew]
+    H -->|Scan Enhancements: B&W, Grayscale, Color| I[Thread-Safe Enhancements Cache]
+    I --> J[Background PDF Compiler Worker]
+    J --> K[Optimized Production PDF]
+```
 
 ---
 
-## 🛠️ Quick Start: How to Run the App
+## ✨ Key Capabilities
 
-1.  Open **PowerShell** or **Command Prompt** in the project root directory:
+### 🔍 Computer Vision Corner Detection
+*   **Auto-Autocrop**: Leverages bilateral filtering, Otsu's thresholding, and Canny contour detection to estimate document borders.
+*   **Confidence Badge Indicators**: Categorizes detection accuracy visually (`🟢 Green >= 75%`, `🟡 Yellow >= 40%`, `🔴 Red < 40%`) inside the thumbnail index.
+
+### 🎛️ Refactored Multi-Tab Sidebar
+*   **📂 Pages Tab**: Manages file and folder imports, PDF queues, visual page indexes, and the drag-and-drop page reordering pipeline.
+*   **⚙️ Settings Tab**: Customizes enhancement modes, output rendering DPIs, lossless parameters, and split preview orientations.
+*   **📤 Export Tab**: Monitors single-page and batch compile progress with real-time feedback.
+
+### 🖥️ High-Fidelity Interactive Canvas
+*   **Custom Split Layout**: Toggle between **Side-by-Side (Horizontal)** and **Top-and-Bottom (Vertical)** views to evaluate original vs. processed previews.
+*   **Undo/Redo Stack**: Preserves full state histories (corners and rotated image buffers) to allow smooth rollbacks of edits.
+*   **Keyboard Navigation**: Built-in hotkeys mapped for fast operations without losing focus on settings.
+
+---
+
+## 🚀 Getting Started
+
+> [!IMPORTANT]
+> This application runs completely offline. All image processing and PDF compilation occur locally on your machine.
+
+### Prerequisites
+*   **Windows OS** (optimized for Windows 10/11)
+*   **Python 3.10+**
+
+### Local Setup & Execution
+1.  Open **PowerShell** or **Command Prompt** in the project root:
     ```powershell
     cd D:\Cropper
     ```
-
 2.  **Activate the virtual environment**:
-    *   **In PowerShell**:
+    *   *In PowerShell*:
         ```powershell
         .\venv\Scripts\Activate.ps1
         ```
-    *   **In Command Prompt (cmd)**:
+    *   *In Command Prompt (cmd)*:
         ```cmd
         .\venv\Scripts\activate.bat
         ```
-
 3.  **Launch the application**:
     ```powershell
     python src/main.py
@@ -53,23 +72,25 @@ Ensure you have:
 
 ---
 
-## 📖 How to Use the Application
+## ⌨️ Productivity Keyboard Shortcuts
 
-1.  **Import PDF**: Open the **Pages** tab in the sidebar and click **File** (to load a single PDF) or **Folder** (to batch load a queue of PDFs).
-2.  **Navigate & Inspect**: Select pages from the sidebar list. The page renders in the central canvas with an interactive indigo boundary.
-3.  **Manual Adjustment (Optional)**: If the auto-detection is slightly off, grab any of the four circular corner handles on the canvas and drag them to fit the document corners.
-4.  **Configure Layout**: Open the **Settings** tab to choose your scan enhancement mode, DPI value, lossless settings, and your preferred **Split View Layout** (Side-by-Side or Top-and-Bottom).
-5.  **Export**: Open the **Export** tab to save your aligned, enhanced pages individually or as a compiled PDF.
-6.  **Hotkeys**:
-    *   `Ctrl+O`: Import PDF
-    *   `Ctrl+E`: Export Current Page
-    *   `Ctrl+Shift+E`: Export All Pages
-    *   `Ctrl+Z` / `Ctrl+Y`: Undo / Redo history
-    *   `Spacebar`: Toggle preview split mode
-    *   `Up` / `Down` arrows: Navigate document pages
+To accelerate document processing, the following global hotkeys are mapped:
+
+| Shortcut | Description |
+| :--- | :--- |
+| `Ctrl + O` | Import PDF File |
+| `Ctrl + E` | Export Current Page |
+| `Ctrl + Shift + E` | Export All Pages |
+| `Ctrl + Z` | Undo last corner edit or page rotation |
+| `Ctrl + Y` | Redo last reverted action |
+| `Spacebar` | Toggle Preview Split mode |
+| `Up / Down Arrow` | Navigate between document pages |
 
 ---
 
-## 🤖 GitHub Actions Nightly Builds
+## 🤖 Continuous Integration & Nightly Builds
 
-The repository is equipped with a GitHub Actions workflow located in `.github/workflows/nightly.yml`. It automatically compiles the application into a single standalone portable `.exe` compressed with UPX and publishes it to a rolling `nightly` pre-release tag upon code push or scheduled interval.
+The repository integrates a robust CI/CD workflow in `.github/workflows/nightly.yml`:
+
+> [!NOTE]
+> Every codebase update on the `main` branch, scheduled daily check, or manual execution triggers a Windows runner to install requirements, compile the standalone executable using PyInstaller, compress the binary with UPX, and publish it under a rolling `nightly` pre-release tag.
