@@ -332,10 +332,20 @@ class MainWindow(QMainWindow):
         self.info_btn.clicked.connect(self.on_show_metadata)
         self.info_btn.setEnabled(False)
 
+        self.prev_page_btn = QPushButton("◀ Prev")
+        self.prev_page_btn.setFixedWidth(80)
+        self.prev_page_btn.clicked.connect(self.on_prev_page)
+        self.prev_page_btn.setEnabled(False)
+
         self.rotate_btn = QPushButton("Rotate 90°")
         self.rotate_btn.setFixedWidth(100)
         self.rotate_btn.clicked.connect(self.on_rotate_page)
         self.rotate_btn.setEnabled(False)
+
+        self.next_page_btn = QPushButton("Next ▶")
+        self.next_page_btn.setFixedWidth(80)
+        self.next_page_btn.clicked.connect(self.on_next_page)
+        self.next_page_btn.setEnabled(False)
 
         self.split_btn = QPushButton("Preview Split ▶")
         self.split_btn.setFixedWidth(130)
@@ -350,7 +360,9 @@ class MainWindow(QMainWindow):
         header_row.addWidget(self.canvas_title)
         header_row.addWidget(self.info_btn)
         header_row.addStretch()
+        header_row.addWidget(self.prev_page_btn)
         header_row.addWidget(self.rotate_btn)
+        header_row.addWidget(self.next_page_btn)
         header_row.addWidget(self.split_btn)
         header_row.addWidget(self.page_indicator)
         content_layout.addLayout(header_row)
@@ -501,6 +513,10 @@ class MainWindow(QMainWindow):
         real_idx = self.page_order[visual_idx] if self.page_order else visual_idx
         self.current_page_idx = real_idx
         self.page_indicator.setText(f"Page {visual_idx + 1} of {self.total_pages}")
+
+        # Update navigation buttons state
+        self.prev_page_btn.setEnabled(visual_idx > 0)
+        self.next_page_btn.setEnabled(visual_idx < self.total_pages - 1)
 
         try:
             img, zoom = self._get_page_image(real_idx)
@@ -828,6 +844,16 @@ class MainWindow(QMainWindow):
             traceback.print_exc()
             QMessageBox.critical(self, "Rotation Error", f"Failed to rotate page:\n{str(e)}")
 
+    def on_prev_page(self):
+        row = self.page_list.currentRow()
+        if row > 0:
+            self.page_list.setCurrentRow(row - 1)
+
+    def on_next_page(self):
+        row = self.page_list.currentRow()
+        if row < self.page_list.count() - 1:
+            self.page_list.setCurrentRow(row + 1)
+
     # =========================================================================
     # Split-view toggle
     # =========================================================================
@@ -871,6 +897,17 @@ class MainWindow(QMainWindow):
         self.export_curr_btn.setEnabled(not busy)
         if hasattr(self, "export_batch_btn"):
             self.export_batch_btn.setEnabled(not busy and len(self.pdf_paths) > 0)
+        
+        if busy:
+            self.prev_page_btn.setEnabled(False)
+            self.next_page_btn.setEnabled(False)
+            self.rotate_btn.setEnabled(False)
+        else:
+            self.rotate_btn.setEnabled(True)
+            row = self.page_list.currentRow()
+            self.prev_page_btn.setEnabled(row > 0)
+            self.next_page_btn.setEnabled(row >= 0 and row < self.total_pages - 1)
+
         if not busy:
             self.status_label.setText("")
 
