@@ -116,3 +116,5 @@ ENV/lib/
 app.log
 .gemini/
 .antigravitycli/
+*.onnx
+

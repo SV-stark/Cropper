@@ -131,16 +131,40 @@ def _detect_impl(image: np.ndarray, min_area_ratio: float = 0.1) -> tuple:
     # Fallback to default margin corners if detection failed
     return default_corners, 0.0
 
+# Initialize lazy AI GPU detector instance
+_ai_detector = None
+
+def get_ai_detector():
+    global _ai_detector
+    if _ai_detector is None:
+        try:
+            from src.core.ai_detector import AIDocumentDetector
+            _ai_detector = AIDocumentDetector()
+        except Exception:
+            _ai_detector = False
+    return _ai_detector if _ai_detector else None
+
 def detect_document_corners_with_confidence(image: np.ndarray) -> tuple:
     """
-    Runs edge detection and returns both the sorted corners and a confidence score.
+    Runs document corner detection. 
+    First attempts NVIDIA GPU AI-accelerated ONNX detection.
+    Falls back seamlessly to classical OpenCV edge pipeline if model/GPU is unavailable.
     
     Returns:
         (corners: np.ndarray of shape (4, 2), confidence: float 0.0 - 1.0)
     """
+    # 1. Try AI GPU Detector first (Route 1)
+    ai_det = get_ai_detector()
+    if ai_det and ai_det.is_available():
+        ai_corners, ai_conf = ai_det.detect(image)
+        if ai_corners is not None and ai_conf >= 0.4:
+            return ai_corners, ai_conf
+
+    # 2. Classical OpenCV fallback
     return _detect_impl(image, min_area_ratio=0.1)
 
 def detect_document_corners(image: np.ndarray, min_area_ratio: float = 0.1) -> np.ndarray:
     """Convenience wrapper that returns only corners (drops confidence)."""
-    corners, _ = _detect_impl(image, min_area_ratio)
+    corners, _ = detect_document_corners_with_confidence(image)
     return corners
+
